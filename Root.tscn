@@ -1,0 +1,193 @@
+[gd_scene load_steps=7 format=2]
+
+[ext_resource path="res://Root.gd" type="Script" id=1]
+[ext_resource path="res://resources/fonts/Pacifico-200px.tres" type="DynamicFont" id=2]
+[ext_resource path="res://components/Button/Button.tscn" type="PackedScene" id=3]
+[ext_resource path="res://resources/fonts/RobotoLight-24px.tres" type="DynamicFont" id=4]
+[ext_resource path="res://components/Game/Game.tscn" type="PackedScene" id=5]
+[ext_resource path="res://TextField.gd" type="Script" id=6]
+
+[node name="Root" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource( 1 )
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="Background" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="Menu" type="Control" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+margin_left = -2.99658
+margin_top = 1.49829
+margin_right = -2.99658
+margin_bottom = 1.49829
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="Title" type="Label" parent="Menu"]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+margin_left = -356.454
+margin_top = -332.449
+margin_right = 392.546
+margin_bottom = 19.551
+rect_rotation = -8.04779
+rect_scale = Vector2( 0.8, 0.8 )
+rect_pivot_offset = Vector2( 280, 176 )
+custom_fonts/font = ExtResource( 2 )
+custom_colors/font_color = Color( 0, 0, 0, 1 )
+text = "Coinche !"
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="Host" parent="Menu" instance=ExtResource( 3 )]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+margin_left = -115.5
+margin_top = -37.0
+margin_right = 115.5
+margin_bottom = 37.0
+text = "Host"
+size = 1
+
+[node name="Join" parent="Menu" instance=ExtResource( 3 )]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+margin_left = -115.5
+margin_top = 60.0
+margin_right = 115.5
+margin_bottom = 134.0
+text = "Join"
+size = 1
+
+[node name="Spectate" parent="Menu" instance=ExtResource( 3 )]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+margin_left = 334.204
+margin_top = 268.551
+margin_right = 628.204
+margin_bottom = 342.551
+text = "Spectate"
+size = 1
+
+[node name="Username" type="TextEdit" parent="Menu"]
+margin_left = 463.973
+margin_top = 530.0
+margin_right = 816.973
+margin_bottom = 589.0
+custom_fonts/font = ExtResource( 4 )
+text = "Username"
+syntax_highlighting = true
+script = ExtResource( 6 )
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="AffichagePoints" type="Control" parent="."]
+visible = false
+margin_right = 40.0
+margin_bottom = 40.0
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="Question" type="Label" parent="AffichagePoints"]
+modulate = Color( 0, 0, 0, 1 )
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+margin_left = 71.0858
+margin_top = 261.362
+margin_right = 1178.09
+margin_bottom = 307.362
+custom_fonts/font = ExtResource( 4 )
+text = "Voulez-vous que le jeu affiche les points en direct durant une donne ?"
+align = 1
+valign = 1
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="Detente" type="Label" parent="AffichagePoints"]
+modulate = Color( 0, 0, 0, 1 )
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+margin_left = 332.636
+margin_top = 418.51
+margin_right = 597.636
+margin_bottom = 464.51
+custom_fonts/font = ExtResource( 4 )
+text = "(Mode Tournoi)"
+align = 1
+valign = 1
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="Tournoi" type="Label" parent="AffichagePoints"]
+modulate = Color( 0, 0, 0, 1 )
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+margin_left = 659.273
+margin_top = 418.51
+margin_right = 924.273
+margin_bottom = 464.51
+custom_fonts/font = ExtResource( 4 )
+text = "(Mode Détente)"
+align = 1
+valign = 1
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="Non" parent="AffichagePoints" instance=ExtResource( 3 )]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+margin_left = 349.971
+margin_top = 349.397
+margin_right = 580.971
+margin_bottom = 423.397
+text = "Non"
+size = 1
+
+[node name="Oui" parent="AffichagePoints" instance=ExtResource( 3 )]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+margin_left = 675.485
+margin_top = 347.152
+margin_right = 906.485
+margin_bottom = 421.152
+text = "Oui"
+size = 1
+
+[node name="Game" parent="." instance=ExtResource( 5 )]
+visible = false
+[connection signal="clicked" from="Menu/Host" to="." method="_on_Host_clicked"]
+[connection signal="clicked" from="Menu/Join" to="." method="_on_Join_clicked"]
+[connection signal="clicked" from="Menu/Spectate" to="." method="_on_Spectate_clicked"]
+[connection signal="clicked" from="AffichagePoints/Non" to="." method="_on_Non_clicked"]
+[connection signal="clicked" from="AffichagePoints/Oui" to="." method="_on_Oui_clicked"]

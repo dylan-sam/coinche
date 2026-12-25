@@ -1,0 +1,5 @@
+.import/
+.godot/
+.local-tools/
+build/
+*.pck

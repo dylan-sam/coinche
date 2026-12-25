@@ -1,0 +1,19 @@
+[gd_scene load_steps=3 format=2]
+
+[ext_resource path="res://assets/cards/red_back.png" type="Texture" id=1]
+[ext_resource path="res://components/Card/Card.gd" type="Script" id=2]
+
+[node name="Card" type="Node2D"]
+
+[node name="TextureButton" type="TextureButton" parent="."]
+margin_right = 691.0
+margin_bottom = 1056.0
+rect_scale = Vector2( 0.18, 0.18 )
+texture_normal = ExtResource( 1 )
+script = ExtResource( 2 )
+__meta__ = {
+"_edit_use_anchors_": false
+}
+[connection signal="button_down" from="TextureButton" to="TextureButton" method="_on_TextureButton_button_down"]
+[connection signal="mouse_entered" from="TextureButton" to="TextureButton" method="_on_TextureButton_mouse_entered"]
+[connection signal="mouse_exited" from="TextureButton" to="TextureButton" method="_on_TextureButton_mouse_exited"]

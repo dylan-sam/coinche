@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Coinche · Jass</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="page-top">
+    <div><h1>Coinche</h1><p>Jass suisse · 36 cartes</p></div>
+    <a href="https://coinche.ch/regles_coinche.pdf" target="_blank" rel="noopener">Règles du tournoi ↗</a>
+  </header>
+  <main>
+    <section id="setup" class="panel setup" aria-labelledby="setup-title">
+      <h2 id="setup-title">Rejoindre la table</h2>
+      <form id="setup-form">
+        <label for="name">Votre prénom ou pseudo</label>
+        <input id="name" maxlength="24" autocomplete="nickname" required>
+        <div class="commands">
+          <button id="host" type="submit">Héberger une partie</button>
+          <button id="guest" type="submit">J’ai une invitation</button>
+        </div>
+        <div class="settings">
+          <label><input id="points" type="checkbox"> Afficher les points des plis</label>
+          <label><input id="last" type="checkbox" checked> Autoriser la consultation du dernier pli</label>
+        </div>
+      </form>
+    </section>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <section id="pairing" class="panel pairing" aria-labelledby="pairing-title" hidden>
+      <h2 id="pairing-title">Invitation</h2>
+      <div id="seats" class="commands"></div>
+      <div id="exchange" hidden>
+        <div id="outgoing" hidden>
+          <label id="output-label" for="output">Code à transmettre</label>
+          <textarea id="output" readonly rows="3" spellcheck="false"></textarea>
+          <button id="copy" type="button">Copier le code</button>
+        </div>
+        <div id="incoming">
+          <label id="input-label" for="input">Code reçu</label>
+          <textarea id="input" rows="3" maxlength="32000" spellcheck="false" autocapitalize="off"></textarea>
+          <button id="accept" type="button">Valider le code</button>
+        </div>
+        <button id="cancel-link" type="button" class="quiet">Annuler l’échange</button>
+      </div>
+    </section>
+    <section id="game" aria-labelledby="phase" hidden>
+      <div class="scoreboard" id="scoreboard"></div>
+      <div class="panel felt">
+        <div class="table-header">
+          <div><h2 id="phase"></h2><p id="contract"></p></div>
+          <p id="turn"></p>
+        </div>
+        <ul id="players" class="players"></ul>
+        <div id="trick" class="trick" aria-label="Pli en cours"></div>
+        <p id="trick-result" class="trick-result"></p>
+        <details id="last-trick" hidden><summary>Voir le dernier pli</summary><div id="last-cards" class="trick"></div></details>
+        <details id="auction" hidden><summary>Voir les enchères</summary><ol id="bids-log"></ol></details>
+      </div>
+      <div id="controls" class="panel commands"></div>
+      <div id="hand-panel" class="panel" hidden>
+        <h2>Votre main</h2>
+        <div id="hand"></div>
+      </div>
+      <details id="history" class="panel" hidden>
+        <summary>Historique des donnes</summary>
+        <table>
+          <thead><tr><th scope="col">Donne</th><th scope="col">Contrat</th><th scope="col">Équipe A</th><th scope="col">Équipe B</th></tr></thead>
+          <tbody id="history-rows"></tbody>
+        </table>
+      </details>
+    </section>
+    <button id="leave" type="button" class="quiet" hidden>Quitter la table</button>
+    <noscript>Activez JavaScript pour jouer.</noscript>
+  </main>
+</body>
+</html>

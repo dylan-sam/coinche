@@ -1,0 +1,414 @@
+[gd_scene load_steps=16 format=2]
+
+[ext_resource path="res://components/Card/Card.tscn" type="PackedScene" id=1]
+[ext_resource path="res://components/Play/Play.gd" type="Script" id=2]
+[ext_resource path="res://components/Player/Player.tscn" type="PackedScene" id=3]
+[ext_resource path="res://resources/fonts/RobotoLight-24px.tres" type="DynamicFont" id=4]
+[ext_resource path="res://components/Play/Point.gd" type="Script" id=5]
+[ext_resource path="res://components/Play/Atout.gd" type="Script" id=6]
+[ext_resource path="res://components/Play/Coinche.gd" type="Script" id=7]
+[ext_resource path="res://components/Play/Equipe.gd" type="Script" id=8]
+[ext_resource path="res://components/Button/Button.tscn" type="PackedScene" id=9]
+[ext_resource path="res://components/Button/ValidationButton.gd" type="Script" id=10]
+[ext_resource path="res://resources/fonts/DejaVuSans-Bold.ttf" type="DynamicFontData" id=11]
+[ext_resource path="res://components/Button/DernierPliButton.gd" type="Script" id=12]
+[ext_resource path="res://components/Play/CorrigerContrat.gd" type="Script" id=13]
+[ext_resource path="res://assets/undo.png" type="Texture" id=14]
+
+[sub_resource type="DynamicFont" id=1]
+font_data = ExtResource( 11 )
+
+[node name="Play" type="Node2D"]
+script = ExtResource( 2 )
+
+[node name="Background" type="ColorRect" parent="."]
+margin_left = 1.49829
+margin_right = 1281.5
+margin_bottom = 720.0
+color = Color( 0.0392157, 0.596078, 0.282353, 1 )
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="You" parent="." instance=ExtResource( 3 )]
+margin_left = -0.149567
+margin_top = 513.431
+margin_right = 228.85
+margin_bottom = 569.431
+
+[node name="Hand" type="Node2D" parent="You"]
+position = Vector2( 663.415, 116.131 )
+
+[node name="Card1" parent="You/Hand" instance=ExtResource( 1 )]
+position = Vector2( -564.862, -52.2773 )
+
+[node name="Card2" parent="You/Hand" instance=ExtResource( 1 )]
+position = Vector2( -441.837, -52.4408 )
+
+[node name="Card3" parent="You/Hand" instance=ExtResource( 1 )]
+position = Vector2( -317.641, -52.4407 )
+
+[node name="Card4" parent="You/Hand" instance=ExtResource( 1 )]
+position = Vector2( -193.282, -52.4407 )
+
+[node name="Card5" parent="You/Hand" instance=ExtResource( 1 )]
+position = Vector2( -68.9222, -52.4407 )
+
+[node name="Card6" parent="You/Hand" instance=ExtResource( 1 )]
+position = Vector2( 55.4374, -52.4408 )
+
+[node name="Card7" parent="You/Hand" instance=ExtResource( 1 )]
+position = Vector2( 179.797, -52.4408 )
+
+[node name="Card8" parent="You/Hand" instance=ExtResource( 1 )]
+position = Vector2( 303.993, -53.9391 )
+
+[node name="Card9" parent="You/Hand" instance=ExtResource( 1 )]
+position = Vector2( 428.189, -53.939 )
+
+[node name="PlayedCard" parent="You" instance=ExtResource( 1 )]
+visible = false
+position = Vector2( 584.15, -145.431 )
+
+[node name="LastPlayedCard" parent="You" instance=ExtResource( 1 )]
+visible = false
+position = Vector2( 584.15, -145.431 )
+
+[node name="Left" parent="." instance=ExtResource( 3 )]
+margin_left = 1.0
+margin_top = 290.0
+margin_right = 230.0
+margin_bottom = 346.0
+
+[node name="PlayedCard" parent="Left" instance=ExtResource( 1 )]
+visible = false
+position = Vector2( 543, -34 )
+rotation = 1.57079
+
+[node name="LastPlayedCard" parent="Left" instance=ExtResource( 1 )]
+visible = false
+position = Vector2( 543, -34 )
+rotation = 1.57079
+
+[node name="Right" parent="." instance=ExtResource( 3 )]
+margin_left = 1045.0
+margin_top = 294.0
+margin_right = 1274.0
+margin_bottom = 350.0
+
+[node name="PlayedCard" parent="Right" instance=ExtResource( 1 )]
+visible = false
+position = Vector2( -299.825, 89.505 )
+rotation = -1.57079
+
+[node name="LastPlayedCard" parent="Right" instance=ExtResource( 1 )]
+visible = false
+position = Vector2( -299.825, 89.505 )
+rotation = -1.57079
+
+[node name="Top" parent="." instance=ExtResource( 3 )]
+margin_left = 528.0
+margin_top = 3.0
+margin_right = 757.0
+margin_bottom = 59.0
+
+[node name="PlayedCard" parent="Top" instance=ExtResource( 1 )]
+visible = false
+position = Vector2( 176, 269 )
+rotation = -3.14159
+
+[node name="LastPlayedCard" parent="Top" instance=ExtResource( 1 )]
+visible = false
+position = Vector2( 176, 269 )
+rotation = -3.14159
+
+[node name="Entame" type="Label" parent="."]
+margin_left = 88.0
+margin_top = 144.0
+margin_right = 1188.0
+margin_bottom = 239.0
+custom_fonts/font = ExtResource( 4 )
+custom_colors/font_color = Color( 0, 0, 0, 1 )
+custom_colors/font_color_shadow = Color( 0, 0, 0, 1 )
+text = "Vous avez l'entame !
+Vous avez aussi la responsabilité d'indiquer le contrat ci-dessous !"
+align = 1
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="Victoire" type="Label" parent="."]
+visible = false
+margin_left = 88.0
+margin_top = 144.0
+margin_right = 1188.0
+margin_bottom = 239.0
+custom_fonts/font = ExtResource( 4 )
+custom_colors/font_color = Color( 0, 0, 0, 1 )
+custom_colors/font_color_shadow = Color( 0, 0, 0, 1 )
+text = "Vous avez gagné !
+La partie va reprendre d'ici 10 secondes et vous pourrez
+continuer à faire des plis."
+align = 1
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="Defaite" type="Label" parent="."]
+visible = false
+margin_left = 88.0
+margin_top = 144.0
+margin_right = 1188.0
+margin_bottom = 239.0
+custom_fonts/font = ExtResource( 4 )
+custom_colors/font_color = Color( 0, 0, 0, 1 )
+custom_colors/font_color_shadow = Color( 0, 0, 0, 1 )
+text = "Vous avez perdu...
+La partie va reprendre d'ici 10 secondes et vous pourrez
+continuer à faire des plis."
+align = 1
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="Valider" parent="." instance=ExtResource( 9 )]
+margin_left = 560.0
+margin_top = 328.0
+margin_right = 717.0
+margin_bottom = 384.0
+script = ExtResource( 10 )
+text = "Valider"
+
+[node name="PointRect" type="ColorRect" parent="Valider"]
+margin_left = -304.0
+margin_top = -80.0
+margin_right = -138.0
+margin_bottom = -40.0
+color = Color( 1, 1, 1, 0.501961 )
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="Point" type="MenuButton" parent="Valider/PointRect"]
+margin_right = 166.0
+margin_bottom = 40.0
+script = ExtResource( 5 )
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="Label" type="Label" parent="Valider/PointRect/Point"]
+margin_left = 7.99999
+margin_top = -4.0
+margin_right = 156.0
+margin_bottom = 42.0
+custom_fonts/font = ExtResource( 4 )
+custom_colors/font_color = Color( 0, 0, 0, 1 )
+text = "Points"
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="AtoutRect" type="ColorRect" parent="Valider"]
+margin_left = -96.8583
+margin_top = -80.0
+margin_right = 50.1417
+margin_bottom = -40.0
+color = Color( 1, 1, 1, 0.501961 )
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="Atout" type="MenuButton" parent="Valider/AtoutRect"]
+margin_right = 147.0
+margin_bottom = 40.0
+script = ExtResource( 6 )
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="Label" type="Label" parent="Valider/AtoutRect/Atout"]
+margin_left = 8.85828
+margin_top = -4.0
+margin_right = 156.858
+margin_bottom = 42.0
+custom_fonts/font = ExtResource( 4 )
+custom_colors/font_color = Color( 0, 0, 0, 1 )
+text = "Atout"
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="CoincheRect" type="ColorRect" parent="Valider"]
+margin_left = 88.0
+margin_top = -80.0
+margin_right = 288.0
+margin_bottom = -40.0
+color = Color( 1, 1, 1, 0.501961 )
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="Coinche" type="MenuButton" parent="Valider/CoincheRect"]
+margin_right = 200.0
+margin_bottom = 40.0
+script = ExtResource( 7 )
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="Label" type="Label" parent="Valider/CoincheRect/Coinche"]
+margin_left = 8.0
+margin_top = -4.0
+margin_right = 171.0
+margin_bottom = 42.0
+custom_fonts/font = ExtResource( 4 )
+custom_colors/font_color = Color( 0, 0, 0, 1 )
+text = "Coinché"
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="EquipeRect" type="ColorRect" parent="Valider"]
+margin_left = 328.0
+margin_top = -80.0
+margin_right = 472.0
+margin_bottom = -40.0
+color = Color( 1, 1, 1, 0.501961 )
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="Equipe" type="MenuButton" parent="Valider/EquipeRect"]
+margin_right = 144.0
+margin_bottom = 40.0
+script = ExtResource( 8 )
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="Label" type="Label" parent="Valider/EquipeRect/Equipe"]
+margin_left = 7.99997
+margin_top = -4.0
+margin_right = 156.0
+margin_bottom = 42.0
+custom_fonts/font = ExtResource( 4 )
+custom_colors/font_color = Color( 0, 0, 0, 1 )
+text = "Equipe"
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="DernierPli" parent="." instance=ExtResource( 9 )]
+margin_left = 16.0
+margin_top = 440.0
+margin_right = 200.0
+margin_bottom = 496.0
+script = ExtResource( 12 )
+text = "Dernier Pli"
+
+[node name="HistoriqueRect" type="ColorRect" parent="."]
+margin_left = 16.0
+margin_top = 13.0
+margin_right = 432.0
+margin_bottom = 101.0
+color = Color( 1, 1, 1, 0.501961 )
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="Historique" type="RichTextLabel" parent="HistoriqueRect"]
+margin_left = 8.0
+margin_right = 416.0
+margin_bottom = 88.0
+custom_fonts/normal_font = SubResource( 1 )
+custom_colors/default_color = Color( 0, 0, 0, 1 )
+bbcode_enabled = true
+bbcode_text = "Historique des contrats[table=3]
+[cell]| [/cell]
+[cell]| Nous : 0[/cell]
+[cell]| Eux : 0[/cell]
+[/table]"
+text = "Historique des contrats| | Nous : 0| Eux : 0"
+scroll_following = true
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="LastDonneRect" type="ColorRect" parent="."]
+margin_left = 16.0
+margin_top = 112.0
+margin_right = 432.0
+margin_bottom = 160.0
+color = Color( 1, 1, 1, 0.501961 )
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="LastDonne" type="RichTextLabel" parent="LastDonneRect"]
+margin_left = 8.0
+margin_right = 416.0
+margin_bottom = 48.0
+custom_fonts/normal_font = SubResource( 1 )
+custom_colors/default_color = Color( 0, 0, 0, 1 )
+bbcode_enabled = true
+bbcode_text = "Dernier contrat[table=3]
+[cell]| [/cell]
+[cell]| Nous : 0[/cell]
+[cell]| Eux : 0[/cell]
+[/table]"
+text = "Dernier contrat| | Nous : 0| Eux : 0"
+scroll_active = false
+scroll_following = true
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="DonneRect" type="ColorRect" parent="."]
+margin_left = 832.0
+margin_top = 16.0
+margin_right = 1232.0
+margin_bottom = 64.0
+color = Color( 1, 1, 1, 0.501961 )
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="Donne" type="RichTextLabel" parent="DonneRect"]
+margin_left = 8.0
+margin_right = 400.0
+margin_bottom = 48.0
+custom_fonts/normal_font = SubResource( 1 )
+custom_colors/default_color = Color( 0, 0, 0, 1 )
+bbcode_enabled = true
+bbcode_text = "Contrat Actuel[table=3]
+[cell]| [/cell]
+[cell]| Nous : 0[/cell]
+[cell]| Eux : 0[/cell]
+[/table]"
+text = "Contrat Actuel| | Nous : 0| Eux : 0"
+scroll_active = false
+scroll_following = true
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="CorrigerContrat" type="TextureButton" parent="."]
+margin_left = 784.0
+margin_top = 16.0
+margin_right = 1296.0
+margin_bottom = 528.0
+rect_scale = Vector2( 0.0800024, 0.0799994 )
+texture_normal = ExtResource( 14 )
+stretch_mode = 5
+script = ExtResource( 13 )
+__meta__ = {
+"_edit_use_anchors_": false
+}
+[connection signal="clicked" from="Valider" to="." method="_on_Valider_clicked"]
+[connection signal="mouse_entered" from="DernierPli" to="." method="_on_DernierPli_mouse_entered"]
+[connection signal="mouse_exited" from="DernierPli" to="." method="_on_DernierPli_mouse_exited"]
+[connection signal="clicked" from="CorrigerContrat" to="." method="_on_CorrigerContrat_clicked"]
+[connection signal="gui_input" from="CorrigerContrat" to="CorrigerContrat" method="_on_CorrigerContrat_gui_input"]
+[connection signal="mouse_entered" from="CorrigerContrat" to="CorrigerContrat" method="_on_CorrigerContrat_mouse_entered"]
+[connection signal="mouse_exited" from="CorrigerContrat" to="CorrigerContrat" method="_on_CorrigerContrat_mouse_exited"]

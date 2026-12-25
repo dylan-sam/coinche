@@ -1,0 +1,60 @@
+[gd_scene load_steps=5 format=2]
+
+[ext_resource path="res://components/Game/Game.gd" type="Script" id=1]
+[ext_resource path="res://components/Spinner/Spinner.tscn" type="PackedScene" id=2]
+[ext_resource path="res://components/Play/Play.tscn" type="PackedScene" id=4]
+[ext_resource path="res://components/Button/Button.tscn" type="PackedScene" id=5]
+
+[node name="Game" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource( 1 )
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="Background" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color( 0.0392157, 0.596078, 0.282353, 1 )
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="Spinner" parent="." instance=ExtResource( 2 )]
+visible = false
+
+[node name="Player1" parent="." instance=ExtResource( 5 )]
+margin_left = 530.929
+margin_top = 22.479
+margin_right = -520.071
+margin_bottom = 78.479
+text = "Player 1"
+
+[node name="Player2" parent="." instance=ExtResource( 5 )]
+margin_left = 12.2939
+margin_top = 339.943
+margin_right = -1038.71
+margin_bottom = 395.943
+text = "Player 2"
+
+[node name="Player3" parent="." instance=ExtResource( 5 )]
+margin_left = 530.677
+margin_top = 639.71
+margin_right = -520.323
+margin_bottom = 695.71
+text = "Player 3"
+
+[node name="Player4" parent="." instance=ExtResource( 5 )]
+margin_left = 1022.93
+margin_top = 328.669
+margin_right = -28.0664
+margin_bottom = 384.669
+text = "Player 4"
+
+[node name="Play" parent="." instance=ExtResource( 4 )]
+visible = false
+[connection signal="clicked" from="Player1" to="." method="_on_Player1_clicked"]
+[connection signal="clicked" from="Player2" to="." method="_on_Player2_clicked"]
+[connection signal="clicked" from="Player3" to="." method="_on_Player3_clicked"]
+[connection signal="clicked" from="Player4" to="." method="_on_Player4_clicked"]
