@@ -4,7 +4,7 @@ Durant les années Covid, j'ai codé une version en ligne du jeu de Jass Coinch�
 
 **[Jouer à la Coinche en ligne](https://dylan-sam.github.io/coinche/)**
 
-Pour les parties physiques, j'ai aussi codé, à l'époque, une application pour compter automatiquement les scores [ouvrir Comptage Coinche](https://dylan-sam.github.io/comptage-coinche/).
+Pour les parties physiques, j'ai aussi codé, à l'époque, une application pour compter automatiquement les scores [ouvrir Comptage Coinche](https://dylan-sam.github.io/comptage-coinche/) ([Github](https://github.com/dylan-sam/comptage-coinche/)).
 
 Le jeu suit les [règles du tournoi de coinche.ch](https://coinche.ch/regles_coinche.pdf). [Site de la Coinche](https://coinche.ch/). 
 
