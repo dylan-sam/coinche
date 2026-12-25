@@ -1,5 +1,5 @@
 /**
- * Manual WebRTC signaling. Each paste contains one complete ICE description
+ * Manual WebRTC signaling. Each exchange contains one complete ICE description
  * so a guest needs one invitation and the host needs one reply. The optional
  * public STUN server discovers addresses. Gameplay runs over data channels.
  */
@@ -8,13 +8,15 @@ const MAX_CODE = 32000;
 const MAX_MESSAGE = 256000;
 const ICE_SERVERS = [{ urls: 'stun:stun.l.google.com:19302' }];
 
-function encode(id, description) {
+export function encode(id, description) {
   return btoa(JSON.stringify({ version: VERSION, id, type: description.type, sdp: description.sdp }))
     .replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 }
 
 export function decode(value, type) {
-  const code = value.trim();
+  const input = typeof value === 'string' ? value.trim() : '';
+  const kind = type === 'offer' ? 'invite' : 'reply';
+  const code = /^https?:\/\//i.test(input) ? new URLSearchParams(new URL(input).hash.slice(1)).get(kind) ?? '' : input;
   if (code.length === 0 || code.length > MAX_CODE || !/^[A-Za-z0-9_-]+$/.test(code)) {
     throw new Error('Code incomplet ou invalide.');
   }
@@ -64,9 +66,10 @@ export class Link {
     this.onClose = onClose;
     this.connectionTimer = null;
     this.peer.addEventListener('connectionstatechange', () => {
-      clearTimeout(this.connectionTimer);
+      if (this.peer.connectionState === 'connected') clearTimeout(this.connectionTimer);
       if (this.peer.connectionState === 'failed') this.close('Connexion directe impossible sur ce réseau.');
       if (this.peer.connectionState === 'disconnected') {
+        clearTimeout(this.connectionTimer);
         // Wi-Fi transitions can recover. Allow that before requiring a new code.
         this.connectionTimer = setTimeout(() => this.close('Connexion interrompue.'), 12000);
       }
@@ -114,7 +117,7 @@ export class Link {
     await this.peer.setRemoteDescription({ type, sdp });
     await this.peer.setLocalDescription(await this.peer.createAnswer());
     const answer = await this.localCode();
-    this.expectConnection();
+    this.expectConnection(300000);
     return answer;
   }
 
@@ -135,10 +138,10 @@ export class Link {
     return encode(this.id, this.peer.localDescription);
   }
 
-  expectConnection() {
+  expectConnection(delay = 90000) {
     if (this.channel?.readyState === 'open') return;
     clearTimeout(this.connectionTimer);
-    this.connectionTimer = setTimeout(() => this.close('Connexion impossible. Vérifiez que les deux onglets sont ouverts.'), 90000);
+    this.connectionTimer = setTimeout(() => this.close('Connexion impossible. Vérifiez que les deux onglets sont ouverts.'), delay);
   }
 
   send(message) {

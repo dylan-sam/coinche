@@ -144,3 +144,8 @@ th, td { text-align: start; padding: .4rem; border-bottom: 1px solid #cdbdac; }
   .felt .players { margin-block: .65rem; }
   .felt .trick { grid-auto-columns: minmax(0, 4.5rem); }
 }
+
+.reference-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .45rem .85rem; }
+#seat-choice { margin-top: .75rem; }
+#seat { max-width: 100%; }
+#reply-fallback, #reply-status { margin-top: .75rem; }

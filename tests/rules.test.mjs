@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DECK, Table, canClaim, cardPoints, legalCards, scoreDeal, trickWinner } from '../web/rules.js';
-import { decode } from '../web/link.js';
+import { decode, encode } from '../web/link.js';
+import { packTable, pairingLink, unpackTable } from '../web/invitations.js';
 
 const play = (seat, card) => ({ seat, card });
 const contract = (value, multiplier = 1, seat = 0) => ({ value, multiplier, seat, suit: 'H' });
@@ -138,4 +139,26 @@ test('claiming all remaining tricks checks opposing trumps and established plain
   assert.equal(table.phase, 'between');
   assert.equal(table.points[0] + table.points[1], 157);
   assert.deepEqual(table.hands.flat(), []);
+});
+
+test('a shared group link preserves the offer belonging to each distinct seat', async () => {
+  const origin = 'https://example.com/coinche/';
+  const invites = [1, 2, 3].map(seat => ({
+    seat,
+    code: encode('7a3ab8b3-b8c4-453e-a813-b1c4e26c3c3' + seat, { type: 'offer', sdp: 'v=0\r\na=candidate:' + seat }),
+  }));
+  const link = new URL(pairingLink(origin, 'table', await packTable(invites)));
+  assert.equal(link.search, '');
+  const token = new URLSearchParams(link.hash.slice(1)).get('table');
+  assert.deepEqual(await unpackTable(token), invites);
+  const repeatedSeat = await packTable([invites[0], { ...invites[1], seat: 1 }]);
+  await assert.rejects(unpackTable(repeatedSeat), /Place invalide/);
+  await assert.rejects(unpackTable('z'), /Lien de table invalide/);
+});
+
+test('a clickable reply works as a paste fallback and cannot be used as an offer', () => {
+  const code = encode('7a3ab8b3-b8c4-453e-a813-b1c4e26c3c34', { type: 'answer', sdp: 'v=0\r\n' });
+  const url = pairingLink('https://example.com/coinche/#invite=old', 'reply', code);
+  assert.deepEqual(decode(url, 'answer'), decode(code, 'answer'));
+  assert.throws(() => decode(url, 'offer'), /Code incomplet ou invalide/);
 });

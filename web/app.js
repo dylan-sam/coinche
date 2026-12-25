@@ -1,5 +1,6 @@
 import { SUITS, TARGET, Table, bidLabel } from './rules.js';
-import { Link } from './link.js';
+import { Link, decode } from './link.js';
+import { packTable, pairingLink, unpackTable } from './invitations.js';
 
 const byId = id => document.getElementById(id);
 const slots = new Map();
@@ -9,6 +10,17 @@ let table;
 let mode;
 let name;
 let pending;
+let entryOffers;
+let replyRequest;
+let replyTimer;
+let pairingChannel;
+
+// A reply page contacts only tabs belonging to this app and browser profile.
+try {
+  pairingChannel = new BroadcastChannel('coinche-replies:' + location.pathname.replace(/index\.html$/, ''));
+} catch {
+  // The reply page keeps its manual fallback when tab messaging is unavailable.
+}
 let guestLink;
 let tableView;
 let historyLength = 0;
@@ -46,6 +58,7 @@ function resetExchange() {
   byId('exchange').hidden = true;
   byId('outgoing').hidden = true;
   byId('incoming').hidden = false;
+  byId('incoming').open = false;
   byId('input').value = '';
   byId('output').value = '';
 }
@@ -54,17 +67,21 @@ function openExchange() {
   resetExchange();
   byId('pairing').hidden = false;
   byId('exchange').hidden = false;
-  byId('input-label').textContent = mode === 'host' ? 'Collez la réponse de cette personne' : 'Collez l’invitation reçue de l’hôte';
-  byId('output-label').textContent = mode === 'host' ? 'Copiez et envoyez cette invitation' : 'Copiez et renvoyez cette réponse à l’hôte';
+  byId('input-label').textContent = mode === 'host' ? 'Réponse de votre invité' : 'Invitation reçue de l’hôte';
+  byId('output-label').textContent = mode === 'host' ? 'Lien d’invitation à envoyer' : 'Lien de réponse à renvoyer';
 }
 
 function renderInvitations() {
   const invites = byId('seats');
   invites.replaceChildren();
-  for (const seat of [1, 2, 3, -1]) {
+  const available = [1, 2, 3].filter(seat => !slots.has(seat));
+  if (table.phase === 'lobby' && available.length > 1 && !pending) {
+    invites.append(button('Créer un lien de groupe', () => inviteSeats(available)));
+  }
+  for (const seat of [...available, -1]) {
     if (slots.has(seat)) continue;
     const title = seat === -1 ? 'Inviter un spectateur' : table.names[seat] ? 'Reconnecter ' + table.names[seat] : 'Inviter à la place ' + (seat + 1);
-    const invite = button(title, () => inviteSeat(seat), 'quiet');
+    const invite = button(title, () => inviteSeats([seat]), 'quiet');
     invite.disabled = Boolean(pending);
     invites.append(invite);
     if (seat !== -1 && table.names[seat] && table.phase === 'lobby') {
@@ -79,72 +96,191 @@ function renderInvitations() {
   byId('pairing').hidden = !pending && invites.childElementCount === 0;
 }
 
-// Bind the actor to the connection created for that seat. The guest cannot
-// choose a seat or send its own game state. Malformed actions have no effect.
-async function inviteSeat(seat) {
-  if (pending || slots.has(seat)) return;
+function finishInviteBatch() {
+  if (pending && pending.slots.every(slot => slot.ready || slot.link.closed)) {
+    pending = null;
+    resetExchange();
+  }
+  renderInvitations();
+}
+
+// Bind the actor to the connection created for that seat. Choosing a place
+// selects one specific offer. Game messages cannot switch the assigned seat.
+function makeSlot(seat) {
   const slot = { seat, ready: false, historyLength: 0 };
-  try {
-    slot.link = new Link({
-      onOpen() {
-        if (pending === slot) {
-          pending = null;
-          resetExchange();
-        }
-        renderInvitations();
-      },
-      onMessage(message) {
-        if (message.kind === 'hello' && !slot.ready) {
-          const guestName = cleanName(message.name);
-          if (!guestName) {
-            slot.link.close('Nom de joueur invalide.');
-            return;
-          }
-          slot.ready = true;
-          if (seat >= 0) {
-            table.names[seat] ||= guestName;
-            table.connected[seat] = true;
-            table.revision++;
-          }
-          status(seat < 0 ? 'Un spectateur a rejoint la table.' : table.names[seat] + ' a rejoint la table.');
-          broadcast();
+  slot.link = new Link({
+    onOpen() {
+      renderInvitations();
+    },
+    onMessage(message) {
+      if (message.kind === 'hello' && !slot.ready) {
+        const guestName = cleanName(message.name);
+        if (!guestName) {
+          slot.link.close('Nom de joueur invalide.');
           return;
         }
-        if (message.kind !== 'action' || !slot.ready || seat < 0) return;
-        if (validAction(message) && table.act(seat, message)) broadcast();
-        else slot.link.send({ kind: 'rejected', revision: table.revision });
-      },
-      onClose(reason) {
-        if (slots.get(seat) !== slot) return;
-        slots.delete(seat);
-        if (pending === slot) {
-          pending = null;
-          resetExchange();
-        }
-        if (slot.ready && seat >= 0) {
-          table.connected[seat] = false;
+        slot.ready = true;
+        if (seat >= 0) {
+          table.names[seat] ||= guestName;
+          table.connected[seat] = true;
           table.revision++;
-          broadcast();
         }
-        renderInvitations();
-        if (reason) status(reason + ' Vous pouvez créer une nouvelle invitation.', true);
-      },
-    });
-    slots.set(seat, slot);
-    pending = slot;
-    openExchange();
+        status(seat < 0 ? 'Un spectateur a rejoint la table.' : table.names[seat] + ' a rejoint la table.');
+        broadcast();
+        finishInviteBatch();
+        return;
+      }
+      if (message.kind !== 'action' || !slot.ready || seat < 0) return;
+      if (validAction(message) && table.act(seat, message)) broadcast();
+      else slot.link.send({ kind: 'rejected', revision: table.revision });
+    },
+    onClose(reason) {
+      if (slots.get(seat) !== slot) return;
+      slots.delete(seat);
+      if (slot.ready && seat >= 0) {
+        table.connected[seat] = false;
+        table.revision++;
+        broadcast();
+      }
+      finishInviteBatch();
+      if (reason) status(reason + ' Vous pouvez créer une nouvelle invitation.', true);
+    },
+  });
+  slots.set(seat, slot);
+  return slot;
+}
+
+async function inviteSeats(seats) {
+  if (pending || seats.some(seat => slots.has(seat))) return;
+  const batch = { slots: [] };
+  pending = batch;
+  openExchange();
+  status('Préparation de l’invitation…');
+  try {
+    for (const seat of seats) batch.slots.push(makeSlot(seat));
     renderInvitations();
-    status('Préparation de l’invitation…');
-    const code = await slot.link.makeOffer();
-    if (pending !== slot) return;
-    byId('output').value = code;
+    const offers = await Promise.all(batch.slots.map(async slot => ({ seat: slot.seat, code: await slot.link.makeOffer() })));
+    const url = offers.length === 1
+      ? pairingLink(location.href, 'invite', offers[0].code)
+      : pairingLink(location.href, 'table', await packTable(offers));
+    if (pending !== batch) return;
+    byId('output').value = url;
     byId('outgoing').hidden = false;
-    status('Envoyez l’invitation par votre messagerie, puis collez la réponse ici.');
+    status(offers.length === 1
+      ? 'Envoyez ce lien à votre invité, puis ouvrez le lien de réponse dans ce navigateur.'
+      : 'Envoyez ce même lien au groupe. Chaque invité choisit une place et vous renvoie son lien de réponse.');
   } catch (error) {
-    slot.link?.close();
+    if (pending !== batch) return;
+    batch.slots.forEach(slot => slot.link.close());
+    finishInviteBatch();
     failure(error);
   }
 }
+
+async function acceptReply(code) {
+  const reply = decode(code, 'answer');
+  const slot = [...slots.values()].find(candidate => candidate.link.id === reply.id);
+  if (!slot) throw new Error('Cette réponse ne correspond à aucune invitation ouverte.');
+  if (slot.accepting) {
+    if (slot.answerSdp !== reply.sdp) throw new Error('Deux invités ont choisi la même place.');
+    return slot.accepting;
+  }
+  slot.answerSdp = reply.sdp;
+  // A second click can arrive through the same tab and BroadcastChannel.
+  // Reuse the original operation so only one answer can bind to this seat.
+  slot.accepting = slot.link.accept(code);
+  try {
+    await slot.accepting;
+    if (!slot.ready) status('Connexion en cours…');
+  } catch (error) {
+    slot.accepting = null;
+    throw error;
+  }
+}
+
+function sendReplyToHost() {
+  const code = byId('reply-code').value;
+  clearTimeout(replyTimer);
+  byId('reply-fallback').hidden = Boolean(pairingChannel);
+  if (!pairingChannel) {
+    byId('reply-status').textContent = 'Copiez la réponse dans l’onglet qui héberge la table.';
+    return;
+  }
+  replyRequest = crypto.randomUUID();
+  byId('reply-status').textContent = 'Recherche de l’onglet qui héberge la table…';
+  pairingChannel.postMessage({ kind: 'reply', request: replyRequest, code });
+  replyTimer = setTimeout(() => {
+    byId('reply-status').textContent = 'Table introuvable. Ouvrez ce lien dans le navigateur qui héberge la table, ou collez la réponse dans l’onglet de jeu.';
+    byId('reply-fallback').hidden = false;
+  }, 2500);
+}
+
+async function readEntryLink() {
+  const parameters = new URLSearchParams(location.hash.slice(1));
+  if (!['reply', 'table', 'invite'].some(key => parameters.has(key))) return;
+  // Fragments stay out of HTTP requests. Remove the used token from this
+  // tab's address bar as well, so it won't be copied into another chat.
+  history.replaceState(null, '', location.pathname + location.search);
+  try {
+    if (parameters.has('reply')) {
+      const code = parameters.get('reply');
+      decode(code, 'answer');
+      if (mode === 'host') {
+        await acceptReply(code);
+      } else if (!mode || mode === 'reply') {
+        mode = 'reply';
+        byId('setup').hidden = true;
+        byId('reply-page').hidden = false;
+        byId('reply-code').value = code;
+        sendReplyToHost();
+      }
+      return;
+    }
+    if (mode) return;
+    if (parameters.has('table')) {
+      entryOffers = await unpackTable(parameters.get('table'));
+      const placeholder = new Option('Choisir une place', '', true, true);
+      placeholder.disabled = true;
+      byId('seat').required = true;
+      byId('seat').replaceChildren(placeholder, ...entryOffers.map(({ seat }) => new Option('Place ' + (seat + 1) + ' · ' + teamName[seat % 2], seat)));
+      byId('seat-choice').hidden = false;
+    } else {
+      const code = parameters.get('invite');
+      decode(code, 'offer');
+      entryOffers = [{ code }];
+    }
+    byId('host').hidden = true;
+    byId('host-settings').hidden = true;
+    byId('guest').textContent = 'Créer ma réponse';
+    status('Saisissez votre nom pour rejoindre cette table.');
+    byId('name').focus();
+  } catch (error) {
+    failure(error);
+  }
+}
+
+pairingChannel?.addEventListener('message', async ({ data }) => {
+  if (mode === 'host' && data?.kind === 'reply' && typeof data.request === 'string') {
+    // Only the tab holding the matching live offer can acknowledge a reply.
+    try {
+      const reply = decode(data.code, 'answer');
+      if (![...slots.values()].some(slot => slot.link.id === reply.id)) return;
+      await acceptReply(data.code);
+      pairingChannel.postMessage({ kind: 'accepted', request: data.request });
+    } catch (error) {
+      failure(error);
+      pairingChannel.postMessage({ kind: 'refused', request: data.request });
+    }
+  } else if (mode === 'reply' && data?.kind === 'refused' && data.request === replyRequest) {
+    clearTimeout(replyTimer);
+    byId('reply-status').textContent = 'Réponse refusée. Vérifiez que votre invité a choisi une place libre ou créez une nouvelle invitation.';
+    byId('reply-fallback').hidden = false;
+  } else if (mode === 'reply' && data?.kind === 'accepted' && data.request === replyRequest) {
+    clearTimeout(replyTimer);
+    byId('reply-status').textContent = 'Réponse transmise. Revenez à l’onglet de la table.';
+    byId('reply-fallback').hidden = true;
+  }
+});
 
 async function answerInvite(code) {
   const link = new Link({
@@ -180,10 +316,10 @@ async function answerInvite(code) {
   try {
     const answer = await link.makeAnswer(code);
     if (guestLink !== link) return;
-    byId('output').value = answer;
+    byId('output').value = pairingLink(location.href, 'reply', answer);
     byId('outgoing').hidden = false;
     byId('incoming').hidden = true;
-    status('Renvoyez votre réponse à l’hôte et laissez cet onglet ouvert.');
+    status('Envoyez le lien de réponse à l’hôte et laissez cet onglet ouvert.');
   } catch (error) {
     link.close();
     throw error;
@@ -344,6 +480,17 @@ function render(view) {
   drawActions(view);
 }
 
+async function respond(code) {
+  if (guestLink) return;
+  status('Préparation de votre lien de réponse…');
+  try {
+    await answerInvite(code);
+  } catch (error) {
+    byId('incoming').open = true;
+    failure(error);
+  }
+}
+
 byId('setup-form').addEventListener('submit', event => {
   event.preventDefault();
   name = cleanName(byId('name').value);
@@ -351,7 +498,12 @@ byId('setup-form').addEventListener('submit', event => {
     status('Saisissez votre prénom ou votre pseudo.', true);
     return;
   }
-  mode = event.submitter?.id === 'guest' ? 'guest' : 'host';
+  const chosenOffer = entryOffers?.find(({ seat }) => !seat || seat === Number(byId('seat').value));
+  if (entryOffers && !chosenOffer) {
+    status('Choisissez votre place à la table.', true);
+    return;
+  }
+  mode = chosenOffer || event.submitter?.id === 'guest' ? 'guest' : 'host';
   byId('setup').hidden = true;
   byId('leave').hidden = false;
   if (mode === 'host') {
@@ -360,11 +512,16 @@ byId('setup-form').addEventListener('submit', event => {
     table.connected[0] = true;
     renderInvitations();
     broadcast();
-    status('Créez une invitation pour chaque personne. Gardez cet onglet ouvert pendant la partie.');
+    status('Partagez un lien de groupe et gardez cet onglet ouvert pendant la partie.');
   } else {
     openExchange();
-    status('Collez le code que l’hôte vous a envoyé.');
-    byId('input').focus();
+    if (chosenOffer) {
+      void respond(chosenOffer.code);
+    } else {
+      byId('incoming').open = true;
+      status('Collez le code ou le lien d’invitation de l’hôte.');
+      byId('input').focus();
+    }
   }
 });
 
@@ -374,13 +531,11 @@ byId('accept').addEventListener('click', async event => {
   try {
     const code = byId('input').value;
     if (mode === 'host') {
-      if (!pending) return;
-      await pending.link.accept(code);
-      byId('incoming').hidden = true;
-      status('Connexion en cours…');
+      await acceptReply(code);
+      byId('input').value = '';
+      byId('incoming').open = false;
     } else {
-      status('Préparation de votre réponse…');
-      await answerInvite(code);
+      await respond(code);
     }
   } catch (error) {
     failure(error);
@@ -389,25 +544,35 @@ byId('accept').addEventListener('click', async event => {
   }
 });
 
-byId('copy').addEventListener('click', async () => {
-  const output = byId('output');
-  output.select();
+async function copyValue(field, report) {
+  field.select();
   try {
-    await navigator.clipboard.writeText(output.value);
-    status('Code copié.');
+    await navigator.clipboard.writeText(field.value);
+    report('Copié.');
   } catch {
-    status('Le code est sélectionné. Copiez-le avec votre clavier ou le menu du navigateur.');
+    report('Texte sélectionné. Copiez-le avec votre clavier ou le menu du navigateur.');
   }
-});
+}
+
+byId('copy').addEventListener('click', () => copyValue(byId('output'), status));
+byId('copy-reply').addEventListener('click', () => copyValue(byId('reply-code'), text => {
+  byId('reply-status').textContent = text;
+}));
+byId('retry-reply').addEventListener('click', sendReplyToHost);
 
 byId('cancel-link').addEventListener('click', () => {
-  if (mode === 'host') pending?.link.close();
-  else {
+  if (mode === 'host') {
+    for (const slot of pending?.slots ?? []) if (!slot.ready) slot.link.close();
+  } else {
     guestLink?.close();
     openExchange();
+    byId('incoming').open = true;
   }
   status('');
 });
+
+window.addEventListener('hashchange', readEntryLink);
+void readEntryLink();
 
 byId('leave').addEventListener('click', () => {
   const warning = mode === 'host' ? 'Quitter et fermer la table pour tout le monde ?' : 'Quitter la table ?';

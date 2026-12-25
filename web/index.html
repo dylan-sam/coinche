@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light">
   <title>Coinche · Jass</title>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.js"></script>
@@ -11,7 +11,10 @@
 <body>
   <header class="page-top">
     <div><h1>Coinche</h1><p>Jass suisse · 36 cartes</p></div>
-    <a href="https://coinche.ch/regles_coinche.pdf" target="_blank" rel="noopener">Règles du tournoi ↗</a>
+    <nav class="reference-links" aria-label="Informations sur la Coinche">
+      <a href="https://coinche.ch/" target="_blank" rel="noopener">coinche.ch ↗</a>
+      <a href="https://coinche.ch/regles_coinche.pdf" target="_blank" rel="noopener">Règles du tournoi ↗</a>
+    </nav>
   </header>
   <main>
     <section id="setup" class="panel setup" aria-labelledby="setup-title">
@@ -19,11 +22,15 @@
       <form id="setup-form">
         <label for="name">Votre prénom ou pseudo</label>
         <input id="name" maxlength="24" autocomplete="nickname" required>
+        <div id="seat-choice" hidden>
+          <label for="seat">Votre place à la table</label>
+          <select id="seat"></select>
+        </div>
         <div class="commands">
           <button id="host" type="submit">Héberger une partie</button>
           <button id="guest" type="submit">J’ai une invitation</button>
         </div>
-        <div class="settings">
+        <div class="settings" id="host-settings">
           <label><input id="points" type="checkbox"> Afficher les points des plis</label>
           <label><input id="last" type="checkbox" checked> Autoriser la consultation du dernier pli</label>
         </div>
@@ -37,14 +44,25 @@
         <div id="outgoing" hidden>
           <label id="output-label" for="output">Code à transmettre</label>
           <textarea id="output" readonly rows="3" spellcheck="false"></textarea>
-          <button id="copy" type="button">Copier le code</button>
+          <button id="copy" type="button">Copier le lien</button>
         </div>
-        <div id="incoming">
+        <details id="incoming">
+          <summary>Coller un code ou un lien</summary>
           <label id="input-label" for="input">Code reçu</label>
           <textarea id="input" rows="3" maxlength="32000" spellcheck="false" autocapitalize="off"></textarea>
-          <button id="accept" type="button">Valider le code</button>
-        </div>
+          <button id="accept" type="button">Valider</button>
+        </details>
         <button id="cancel-link" type="button" class="quiet">Annuler l’échange</button>
+      </div>
+    </section>
+    <section id="reply-page" class="panel setup" aria-labelledby="reply-title" hidden>
+      <h2 id="reply-title">Réponse à l’invitation</h2>
+      <p id="reply-status" role="status"></p>
+      <div id="reply-fallback" hidden>
+        <label for="reply-code">Réponse à coller dans l’onglet de l’hôte</label>
+        <textarea id="reply-code" readonly rows="3" spellcheck="false"></textarea>
+        <button id="copy-reply" type="button">Copier la réponse</button>
+        <button id="retry-reply" type="button" class="quiet">Réessayer</button>
       </div>
     </section>
     <section id="game" aria-labelledby="phase" hidden>
