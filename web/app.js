@@ -406,7 +406,7 @@ function drawActions(view) {
   if (actions.claim) controls.append(button('Réclamer les plis restants', () => {
     if (window.confirm('Poser votre jeu ? Si un autre joueur peut battre votre main, l’autre équipe reçoit les plis restants.')) submit('claim');
   }, 'quiet'));
-  if (actions.declare) controls.append(button('Nous avons gagné', () => {
+  if (actions.declare) controls.append(button('Nous avons atteint 2000', () => {
     if (window.confirm('Confirmer l’annonce de victoire ? Une annonce prématurée fait perdre la partie.')) submit('declare');
   }, 'quiet'));
   controls.hidden = !controls.childElementCount;
