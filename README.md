@@ -1,5 +1,9 @@
 # Coinche suisse
 
+**[Jouer à la Coinche en ligne](https://dylan-sam.github.io/coinche/)**
+
+Pour les parties physiques, [ouvrir Comptage Coinche](https://dylan-sam.github.io/comptage-coinche/).
+
 Coinche à quatre joueurs avec un jeu de jass de 36 cartes. Le jeu suit les [règles du tournoi de coinche.ch](https://coinche.ch/regles_coinche.pdf). Les places opposées forment une équipe et la partie se joue à 2 000 points.
 
 ## Jouer dans le navigateur
