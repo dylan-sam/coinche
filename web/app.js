@@ -168,6 +168,7 @@ async function answerInvite(code) {
       if (guestLink !== link) return;
       guestLink = null;
       byId('game').hidden = true;
+      document.body.classList.remove('in-session', 'move-invitations');
       tableView = null;
       historyLength = 0;
       byId('history-rows').replaceChildren();
@@ -299,12 +300,15 @@ function appendHistory(view) {
 function render(view) {
   if (view.historyFrom === historyLength) appendHistory(view);
   const changed = tableView?.revision !== view.revision;
+  if (tableView?.phase === 'lobby' && view.phase === 'auction' && byId('status').dataset.error !== 'true') status('');
   tableView = view;
   byId('game').hidden = false;
   const phases = { lobby: 'Table ouverte', auction: 'Enchères', play: 'Jeu de la carte', between: 'Fin de la donne', finished: 'Fin de la partie' };
   byId('phase').textContent = view.number ? phases[view.phase] + ' · Donne ' + view.number : phases[view.phase];
   byId('contract').textContent = view.number ? contractLabel(view.contract, view.names) : 'Les places opposées forment une équipe.';
   const paused = view.phase !== 'lobby' && view.phase !== 'finished' && view.connected.includes(false);
+  document.body.classList.toggle('in-session', view.phase !== 'lobby');
+  document.body.classList.toggle('move-invitations', view.phase !== 'lobby' && !paused);
   byId('turn').textContent = paused ? 'Partie en pause · joueur déconnecté' : view.winner !== null ? 'Victoire · ' + teamName[view.winner]
     : view.turn !== null ? (view.turn === view.seat ? 'À vous de jouer' : 'À ' + view.names[view.turn] + ' de jouer')
     : view.phase === 'lobby' ? 'En attente de quatre joueurs' : '';
