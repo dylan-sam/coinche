@@ -4,6 +4,7 @@ import { packTable, pairingLink, unpackTable } from './invitations.js';
 
 const byId = id => document.getElementById(id);
 const slots = new Map();
+const responseFields = Array.from(byId('responses').querySelectorAll('input'));
 const suitGlyph = { C: '♣', D: '♦', H: '♥', S: '♠' };
 const teamName = ['Équipe A', 'Équipe B'];
 let table;
@@ -54,10 +55,21 @@ function validAction(message) {
     && (message.type !== 'card' || typeof message.card === 'string');
 }
 
+function responseError(field, message = '') {
+  const hint = byId(field.getAttribute('aria-describedby'));
+  hint.textContent = message;
+  hint.hidden = !message;
+  if (message) field.setAttribute('aria-invalid', 'true');
+  else field.removeAttribute('aria-invalid');
+}
+
 function resetExchange() {
   byId('exchange').hidden = true;
   byId('outgoing').hidden = true;
-  byId('incoming').hidden = false;
+  byId('responses').hidden = true;
+  byId('responses').reset();
+  responseFields.forEach(field => responseError(field));
+  byId('incoming').hidden = mode === 'host';
   byId('incoming').open = false;
   byId('input').value = '';
   byId('output').value = '';
@@ -67,33 +79,17 @@ function openExchange() {
   resetExchange();
   byId('pairing').hidden = false;
   byId('exchange').hidden = false;
-  byId('input-label').textContent = mode === 'host' ? 'Réponse de votre invité' : 'Invitation reçue de l’hôte';
   byId('output-label').textContent = mode === 'host' ? 'Lien d’invitation à envoyer' : 'Lien de réponse à renvoyer';
 }
 
 function renderInvitations() {
-  const invites = byId('seats');
-  invites.replaceChildren();
+  const controls = byId('seats');
+  controls.replaceChildren();
   const available = [1, 2, 3].filter(seat => !slots.has(seat));
-  if (table.phase === 'lobby' && available.length > 1 && !pending) {
-    invites.append(button('Créer un lien de groupe', () => inviteSeats(available)));
+  if (available.length && !pending) {
+    controls.append(button('Créer un lien de groupe', () => inviteSeats(available)));
   }
-  for (const seat of [...available, -1]) {
-    if (slots.has(seat)) continue;
-    const title = seat === -1 ? 'Inviter un spectateur' : table.names[seat] ? 'Reconnecter ' + table.names[seat] : 'Inviter à la place ' + (seat + 1);
-    const invite = button(title, () => inviteSeats([seat]), 'quiet');
-    invite.disabled = Boolean(pending);
-    invites.append(invite);
-    if (seat !== -1 && table.names[seat] && table.phase === 'lobby') {
-      invites.append(button('Libérer cette place', () => {
-        table.names[seat] = '';
-        table.revision++;
-        broadcast();
-        renderInvitations();
-      }, 'quiet'));
-    }
-  }
-  byId('pairing').hidden = !pending && invites.childElementCount === 0;
+  byId('pairing').hidden = !pending && controls.childElementCount === 0;
 }
 
 function finishInviteBatch() {
@@ -120,25 +116,26 @@ function makeSlot(seat) {
           return;
         }
         slot.ready = true;
-        if (seat >= 0) {
-          table.names[seat] ||= guestName;
-          table.connected[seat] = true;
-          table.revision++;
-        }
-        status(seat < 0 ? 'Un spectateur a rejoint la table.' : table.names[seat] + ' a rejoint la table.');
+        table.names[seat] ||= guestName;
+        table.connected[seat] = true;
+        table.revision++;
+        status(table.names[seat] + ' a rejoint la table.');
         broadcast();
         finishInviteBatch();
         return;
       }
-      if (message.kind !== 'action' || !slot.ready || seat < 0) return;
+      if (message.kind !== 'action' || !slot.ready) return;
       if (validAction(message) && table.act(seat, message)) broadcast();
       else slot.link.send({ kind: 'rejected', revision: table.revision });
     },
     onClose(reason) {
       if (slots.get(seat) !== slot) return;
       slots.delete(seat);
-      if (slot.ready && seat >= 0) {
+      if (slot.ready) {
         table.connected[seat] = false;
+        // In the lobby, another guest may use the seat. During a game,
+        // preserve the player's name so the table can resume after reconnecting.
+        if (table.phase === 'lobby') table.names[seat] = '';
         table.revision++;
         broadcast();
       }
@@ -160,15 +157,12 @@ async function inviteSeats(seats) {
     for (const seat of seats) batch.slots.push(makeSlot(seat));
     renderInvitations();
     const offers = await Promise.all(batch.slots.map(async slot => ({ seat: slot.seat, code: await slot.link.makeOffer() })));
-    const url = offers.length === 1
-      ? pairingLink(location.href, 'invite', offers[0].code)
-      : pairingLink(location.href, 'table', await packTable(offers));
+    const url = pairingLink(location.href, 'table', await packTable(offers));
     if (pending !== batch) return;
     byId('output').value = url;
     byId('outgoing').hidden = false;
-    status(offers.length === 1
-      ? 'Envoyez ce lien à votre invité, puis ouvrez le lien de réponse dans ce navigateur.'
-      : 'Envoyez ce même lien au groupe. Chaque invité choisit une place et vous renvoie son lien de réponse.');
+    byId('responses').hidden = false;
+    status('Envoyez le lien au groupe, puis collez les réponses reçues.');
   } catch (error) {
     if (pending !== batch) return;
     batch.slots.forEach(slot => slot.link.close());
@@ -215,6 +209,23 @@ function sendReplyToHost() {
   }, 2500);
 }
 
+async function showGroupSeats(token) {
+  entryOffers = await unpackTable(token);
+  const placeholder = new Option('Choisir une place', '', true, true);
+  placeholder.disabled = true;
+  byId('seat').required = true;
+  byId('seat').replaceChildren(placeholder, ...entryOffers.map(({ seat }) => new Option('Place ' + (seat + 1) + ' · ' + teamName[seat % 2], seat)));
+  byId('seat-choice').hidden = false;
+  byId('host').hidden = true;
+  byId('host-settings').hidden = true;
+  byId('guest').textContent = 'Créer ma réponse';
+  byId('setup').hidden = false;
+  resetExchange();
+  byId('pairing').hidden = true;
+  status('Choisissez votre place à la table.');
+  byId('seat').focus();
+}
+
 async function readEntryLink() {
   const parameters = new URLSearchParams(location.hash.slice(1));
   if (!['reply', 'table', 'invite'].some(key => parameters.has(key))) return;
@@ -238,17 +249,12 @@ async function readEntryLink() {
     }
     if (mode) return;
     if (parameters.has('table')) {
-      entryOffers = await unpackTable(parameters.get('table'));
-      const placeholder = new Option('Choisir une place', '', true, true);
-      placeholder.disabled = true;
-      byId('seat').required = true;
-      byId('seat').replaceChildren(placeholder, ...entryOffers.map(({ seat }) => new Option('Place ' + (seat + 1) + ' · ' + teamName[seat % 2], seat)));
-      byId('seat-choice').hidden = false;
-    } else {
-      const code = parameters.get('invite');
-      decode(code, 'offer');
-      entryOffers = [{ code }];
+      await showGroupSeats(parameters.get('table'));
+      return;
     }
+    const code = parameters.get('invite');
+    decode(code, 'offer');
+    entryOffers = [{ code }];
     byId('host').hidden = true;
     byId('host-settings').hidden = true;
     byId('guest').textContent = 'Créer ma réponse';
@@ -529,20 +535,56 @@ byId('accept').addEventListener('click', async event => {
   const control = event.currentTarget;
   control.disabled = true;
   try {
-    const code = byId('input').value;
-    if (mode === 'host') {
-      await acceptReply(code);
-      byId('input').value = '';
-      byId('incoming').open = false;
-    } else {
-      await respond(code);
-    }
+    const code = byId('input').value.trim();
+    const tableToken = /^https?:\/\//i.test(code)
+      ? new URLSearchParams(new URL(code).hash.slice(1)).get('table')
+      : null;
+    if (tableToken) await showGroupSeats(tableToken);
+    else await respond(code);
   } catch (error) {
     failure(error);
   } finally {
     control.disabled = false;
   }
 });
+
+byId('responses').addEventListener('submit', async event => {
+  event.preventDefault();
+  const batch = pending;
+  const entries = responseFields.map(field => ({ field, code: field.value.trim() })).filter(({ code }) => code);
+  if (!batch || !entries.length) {
+    status('Collez au moins un lien de réponse.');
+    return;
+  }
+  const submitButton = byId('submit-responses');
+  submitButton.disabled = true;
+  entries.forEach(({ field }) => responseError(field));
+  try {
+    // Each response carries its offer ID. Validate fields independently so
+    // a mistyped link cannot prevent the other invited players from joining.
+    const results = await Promise.allSettled(entries.map(({ code }) => acceptReply(code)));
+    if (pending !== batch) return;
+    let rejected = false;
+    for (const [index, result] of results.entries()) {
+      const { field, code } = entries[index];
+      if (field.value.trim() !== code) continue;
+      if (result.status === 'fulfilled') {
+        field.value = '';
+      } else {
+        rejected = true;
+        const message = result.reason instanceof DOMException
+          ? 'Le navigateur a refusé la connexion. Créez une nouvelle invitation.'
+          : result.reason.message;
+        responseError(field, message);
+      }
+    }
+    if (rejected) status('Vérifiez les liens signalés. Les autres réponses ont été traitées.', true);
+  } finally {
+    submitButton.disabled = false;
+  }
+});
+
+responseFields.forEach(field => field.addEventListener('input', () => responseError(field)));
 
 async function copyValue(field, report) {
   field.select();

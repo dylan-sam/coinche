@@ -42,10 +42,26 @@
       <div id="seats" class="commands"></div>
       <div id="exchange" hidden>
         <div id="outgoing" hidden>
-          <label id="output-label" for="output">Code à transmettre</label>
+          <label id="output-label" for="output">Lien à transmettre</label>
           <textarea id="output" readonly rows="3" spellcheck="false"></textarea>
           <button id="copy" type="button">Copier le lien</button>
         </div>
+        <form id="responses" hidden>
+          <fieldset>
+            <legend>Liens de réponse</legend>
+            <p>Collez les liens reçus dans n’importe quel ordre.</p>
+            <label for="response-1">Réponse 1</label>
+            <input id="response-1" type="text" inputmode="url" maxlength="32000" spellcheck="false" autocapitalize="off" aria-describedby="response-error-1">
+            <small id="response-error-1" class="response-error" hidden></small>
+            <label for="response-2">Réponse 2</label>
+            <input id="response-2" type="text" inputmode="url" maxlength="32000" spellcheck="false" autocapitalize="off" aria-describedby="response-error-2">
+            <small id="response-error-2" class="response-error" hidden></small>
+            <label for="response-3">Réponse 3</label>
+            <input id="response-3" type="text" inputmode="url" maxlength="32000" spellcheck="false" autocapitalize="off" aria-describedby="response-error-3">
+            <small id="response-error-3" class="response-error" hidden></small>
+            <button id="submit-responses" type="submit">Valider les réponses</button>
+          </fieldset>
+        </form>
         <details id="incoming">
           <summary>Coller un code ou un lien</summary>
           <label id="input-label" for="input">Code reçu</label>

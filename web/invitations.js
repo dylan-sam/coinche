@@ -59,7 +59,7 @@ export async function unpackTable(token) {
   } catch {
     throw new Error('Ce lien de table ne peut pas être lu.');
   }
-  if (!Array.isArray(offers) || offers.length < 2 || offers.length > 3) throw new Error('Lien de table invalide.');
+  if (!Array.isArray(offers) || offers.length < 1 || offers.length > 3) throw new Error('Lien de table invalide.');
   const seats = new Set();
   const ids = new Set();
   return offers.map(entry => {

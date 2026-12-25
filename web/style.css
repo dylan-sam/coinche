@@ -149,3 +149,11 @@ th, td { text-align: start; padding: .4rem; border-bottom: 1px solid #cdbdac; }
 #seat-choice { margin-top: .75rem; }
 #seat { max-width: 100%; }
 #reply-fallback, #reply-status { margin-top: .75rem; }
+
+#responses { margin-block: .9rem; }
+#responses fieldset { min-width: 0; border: var(--line); border-radius: .65rem; padding: .55rem .75rem .75rem; }
+#responses legend { font-weight: 800; padding-inline: .25rem; }
+#responses p { margin: 0 0 .65rem; color: var(--legend); }
+#responses button { margin-top: .65rem; }
+#responses input[aria-invalid="true"] { border-color: #9c3330; }
+.response-error { display: block; margin-top: .2rem; color: #742726; }

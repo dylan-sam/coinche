@@ -151,6 +151,7 @@ test('a shared group link preserves the offer belonging to each distinct seat', 
   assert.equal(link.search, '');
   const token = new URLSearchParams(link.hash.slice(1)).get('table');
   assert.deepEqual(await unpackTable(token), invites);
+  assert.deepEqual(await unpackTable(await packTable([invites[1]])), [invites[1]]);
   const repeatedSeat = await packTable([invites[0], { ...invites[1], seat: 1 }]);
   await assert.rejects(unpackTable(repeatedSeat), /Place invalide/);
   await assert.rejects(unpackTable('z'), /Lien de table invalide/);
